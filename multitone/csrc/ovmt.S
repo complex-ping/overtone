@@ -19,7 +19,8 @@ ovm_late:
 | (C: the screen is its argument, its answer in d0 as the redraw test's).
 
 | 0x4012197a `lea 0x40207f9e,%a3` (stock's SysEx router, the MIDI task; a0 = a1 = the message, d1 its length, d2 its
-| source: kept) -> `jsr ovm_rx_hook`: the 7D 03 receiver (guestrx.c mt_rx reads the message only), then the lea.
+| source: kept) -> `jsr ovm_rx_hook`: the 7D 03 receiver (guestrx.c mt_rx), then the test channel 7D 01 (ovdbg.c;
+| both read the message only), then the lea.
         .globl  ovm_rx_hook
 ovm_rx_hook:
         lea     -20(%sp), %sp
@@ -27,7 +28,7 @@ ovm_rx_hook:
         move.l  %d2, -(%sp)
         move.l  %d1, -(%sp)
         move.l  %a0, -(%sp)
-        jsr     mt_rx
+        jsr     ovm_rx                          | (ovdbg.c: the receiver, then the test channel)
         lea     12(%sp), %sp
         movem.l (%sp), %d0-%d2/%a0-%a1
         lea     20(%sp), %sp

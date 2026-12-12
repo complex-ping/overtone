@@ -53,8 +53,8 @@ u32 mt_ro_refusals D_ = 0;                      /* isWriteProtected answered 1 f
 char mt_sc_line[MT_QLINE] D_ = {0};             /* the question's first line, as asked */
 static u32 kept_fn[4] D_ = {0, 0, 0, 0};        /* the cloned std::function: 8 bytes of functor, manager, invoker */
 static u32 kept_a D_ = 0, kept_b D_ = 0;
-static u8 head[512] __attribute__((section(".data"), aligned(16)));
-static u8 stamp[512] __attribute__((section(".data"), aligned(16)));
+static u8 head[512] __attribute__((aligned(16)));            /* BSS: stock's DMA fills them, never the image */
+static u8 stamp[512] __attribute__((aligned(16)));
 
 static int ram_ok(u32 a)
 {

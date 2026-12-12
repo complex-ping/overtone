@@ -50,16 +50,21 @@ DATE = "2026-12-11"                    # the build date in the descriptor (layou
 NUMBER, BRAND, NAME = 5, "w0ts", "Overtone"
 OWN_TYPES = (31, 34)                   # THRU 31, SOPHIE 32, LOOP 33, MACHINEDRUM 34 (stored; 5..8 in RAM)
 TYPES_RUN = frozenset(range(5)) | frozenset(range(31, 35))
-# the kernel's formats it writes (Multitone registry/formats.txt): the root, the stamps, the slots, the cells
-RANGES = (("MTRO", 0x4D8000, 0x4D8000), ("MTWS", 0x4D8001, 0x4D8082), ("MTSL", 0x4DC000, 0x5D7FFF),
-          ("DN2W", 0x5D8000, 0x5EE7FF))
+# the formats it writes (Multitone registry/formats.txt): its own first, OVSS (REMOTE CONTROL, ovset.c: one sector,
+# END-0x17FF, END the device's last sector), then the kernel's: the root, the stamps, the slots, the cells.
+# (format, first, last, their base: "" absolute, "END" from the device's last sector)
+RANGES = (("OVSS", -0x17FF, -0x17FF, "END"),
+          ("MTRO", 0x4D8000, 0x4D8000, ""), ("MTWS", 0x4D8001, 0x4D8082, ""), ("MTSL", 0x4DC000, 0x5D7FFF, ""),
+          ("DN2W", 0x5D8000, 0x5EE7FF, ""))
 
 CPU = "5475"
 CFLAGS = [f"-mcpu={CPU}", "-Os", "-std=gnu11", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fno-pic",
           "-fno-common", "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-fdata-sections",
           "-fomit-frame-pointer", "-fno-asynchronous-unwind-tables", "-Wall", "-Wextra", "-Werror"]
 V = HERE / "vendor" / "csrc"
-SOURCES = [HERE / "csrc/ovmt.c", HERE / "csrc/ovmt.S",
+SOURCES = [HERE / "csrc/ovmt.c", HERE / "csrc/ovmt.S", HERE / "csrc/ovset.c", HERE / "csrc/ovusb.S",
+           HERE / "csrc/ovdbg.c",
+           V / "devtest/devtest.c", V / "devtest/whitelist.c",
            V / "mtdata/record.c", V / "mtdata/stamp.c", V / "mtdata/boot.c", V / "mtdata/boot112.c",
            V / "mtdata/slotchk.c", V / "mtdata/slotchk112.c", V / "mtdata/boot112.S", V / "mtdata/slotchk112.S",
            V / "mtdata/svstub.c", V / "mtdata/svstub.S",
@@ -68,13 +73,18 @@ DEFINES = {"MT112_DMA": "({ extern unsigned char ovm_dma[]; ovm_dma; })",   # bo
            "MT_RX_NUMBER": f"{NUMBER}u",   # guestrx.c: INFO's registry number
            "MT_RX_NO_PAUSE": "1",          # no install box (Overtone has no page of its own for it)
            "MT_RX_NO_HEALTHY": "1",        # the healthy report is mtguest.c's
-           "MT_RX_REMOTE": "0"}            # RESTART refused: Overtone has no REMOTE CONTROL setting (PICK still works)
+           # RESTART answered only while REMOTE CONTROL (USB CONFIG, ovset.c) is ON
+           "MT_RX_REMOTE": "({ extern unsigned char set_remote; set_remote != 0u; })",
+           "DT_STAGE1": "1",               # the test channel built as Multitone's stage 1 builds it (ovdbg.c)
+           "MOD_VERSION": '"1.15"'}         # BUILDINFO's version: Overtone's
 LINK = """SECTIONS
 {{
   . = 0x{base:08x};
+  __image_start = .;
   .text : {{ *(.text .text.*) }}
   __text_end = .;
   .rodata : ALIGN(4) {{ *(.rodata .rodata.*) }}
+  __rodata_end = .;
   .data : ALIGN(4) {{ __data_start = .; *(.data .data.*) }}
   . = ALIGN(4);
   __image_end = .;
@@ -100,11 +110,14 @@ SITES = (
     (0x40042AF0, "2eae000c2f0a4ebac06a", "4ef9", "mt1_pj_new_stub", "NEW sets its slot"),
     (0x400DD412, "102b00f42200", "4eb9", "ovt_type_in_stub", "the sound loader reads the stored type"),
     (0x400DD8B2, "156b00de00f4", "4eb9", "ovt_type_out_stub", "the sound saver stores the type"),
+    (0x40105220, "205242a72f06", "4ef9", "ovs_rebuild", "USB CONFIG's rebuild: REMOTE CONTROL added (ovset.c)"),
 )
 CONTEXT = ((0x4002E462, "2f0a"), (0x4002E46A, "588f4a00"))
 SYMBOLS = ["ovm_mem", "ovm_desc", "mt112_state", "mt112_armed", "mt112_asked", "mt112_verdict", "mt_sc_state",
            "mt_sc_checks", "mtg_state", "mtg_calls", "mt_rx", "ovt_type_in", "ovt_type_out", "ovm_boot", "smp_er_lock",
-           "mt1_switches", "ovm_dma", "mt_healthy", "mt_guest_poll"]
+           "mt1_switches", "ovm_dma", "mt_healthy", "mt_guest_poll", "mt_sc_asks", "mt_sc_line", "mt_sc_why",
+           "mt_sc_no", "mt_sc_yes", "mt_sc_loads", "mt_ro_bits", "mt_ro_refusals", "set_remote", "ovs_reads",
+           "ovs_writes", "ovs_items", "ovs_changes", "ovs_item", "ovm_dbg_poll", "dt_rx", "dt_sw"]
 
 
 class BuildError(Exception):
@@ -129,14 +142,15 @@ def descriptor() -> I.Descriptor:
     v = I.pack_version(VERSION)
     opens = (I.Opens("Elektron", "DN2", I.pack_version("1.0"), I.pack_version("1.12")),
              I.Opens(BRAND, NAME, v, v))
-    ranges = tuple(I.DeclaredRange(lo, hi, "", "", f) for f, lo, hi in RANGES)
+    ranges = tuple(I.DeclaredRange(lo, hi, base, base, f) for f, lo, hi, base in RANGES)
     return I.Descriptor(I.Identity(NUMBER, v, BRAND, NAME), OWN_TYPES, TYPES_RUN, opens, ranges, DATE)
 
 
 def compile_chunk(desc: bytes) -> tuple[bytes, int, dict[str, int]]:
     """-> (the chunk's bytes, its BSS, its symbols), linked at LOAD"""
     defines = dict(DEFINES, MT_FW_DESC="{" + ",".join(str(b) for b in desc) + "}")
-    flags = CFLAGS + [f"-I{V / 'mtdata'}", f"-I{V / 'multitone'}"] + [f"-D{k}={v}" for k, v in defines.items()]
+    flags = CFLAGS + [f"-I{V / 'mtdata'}", f"-I{V / 'multitone'}", f"-I{V / 'devtest'}"]
+    flags += [f"-D{k}={v}" for k, v in defines.items()]
     with tempfile.TemporaryDirectory(prefix="ovmt_") as tmp:
         d = pathlib.Path(tmp)
         objs = []

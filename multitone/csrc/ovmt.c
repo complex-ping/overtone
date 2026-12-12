@@ -519,6 +519,8 @@ int mt1_quest_poll(void *screen, int r);         /* (s1quest.c: the LOAD / NEW q
 void mt_slotchk_poll(void);                      /* (slotchk112.c) */
 void mt_rx_poll(void);                           /* (guestrx.c: RESTART) */
 void mt_guest_poll(void);                        /* (mtguest.c: the healthy report) */
+void ovs_poll(void);                             /* (ovset.c: REMOTE CONTROL's sector) */
+int ovm_dbg_poll(void);                          /* (ovdbg.c: the test channel) */
 
 /* the UI loop's redraw test (0x4002e464): Overtone 1.15's own call there first (it calls stock's isDirty and runs its
  * UI work), then the receiver's and the member's */
@@ -527,6 +529,8 @@ int ovm_poll(void *screen)
     int r = OVT_POLL(screen);
     mt_rx_poll();
     mt_guest_poll();
+    ovs_poll();                                  /* REMOTE CONTROL: OVSS read once, written after a change (ovset.c) */
+    ovm_dbg_poll();                              /* the test channel: queued keys, auto-disarm (ovdbg.c; 0: no glass) */
     if (!ovm_mem.member)
         return r;
     r = mt1_quest_poll(screen, r);

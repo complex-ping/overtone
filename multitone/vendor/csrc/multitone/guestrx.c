@@ -179,7 +179,7 @@ extern u32 mtg_state, mtg_calls;
 #define RQ_MAX  520u                             /* the largest request: WRITE, 3 + 4 + 512 B (BEGIN2 147, LOCK 147) */
 #define SLOT_HDR 128u
 
-static u8 sec[512] __attribute__((section(".data"), aligned(16)));
+static u8 sec[512] __attribute__((aligned(16)));             /* BSS: stock's DMA fills it, never the image */
 static u8 rq[RQ_MAX] __attribute__((section(".data")));
 #ifdef MT_RX_STAGE1
 #define RP_MAX (4u + SLOT_HDR)
