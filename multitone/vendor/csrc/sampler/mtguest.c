@@ -42,7 +42,14 @@ extern int smp_er_lock;                                             /* ERASE MOD
 u32 mtg_state D_ = 0;
 u32 mtg_calls D_ = 0;
 static u32 mtg_mono D_ = 0, mtg_last D_ = 0, mtg_polls D_ = 0, mtg_done D_ = 0;
-static u8 mtg_sec[512] __attribute__((section(".data"), aligned(16)));
+/* the report's +Drive sector: stock's driver fills it by DMA, so it never lies in a placed image (dn2-wishes' RAM guard).
+ * RIFT gives a fixed address (cpage.py MTG_SEC: its renderer has no BSS); elsewhere it is BSS, which the platform
+ * loader zeroes. Nothing needs it zeroed: the report reads the root into it before it looks at it. */
+#ifdef MTG_SEC
+#define mtg_sec ((u8 *)MTG_SEC)
+#else
+static u8 mtg_sec[512] __attribute__((aligned(16)));
+#endif
 
 static u32 crc32(const u8 *b, u32 n)
 {

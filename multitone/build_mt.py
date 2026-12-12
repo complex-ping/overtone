@@ -104,7 +104,7 @@ SITES = (
 CONTEXT = ((0x4002E462, "2f0a"), (0x4002E46A, "588f4a00"))
 SYMBOLS = ["ovm_mem", "ovm_desc", "mt112_state", "mt112_armed", "mt112_asked", "mt112_verdict", "mt_sc_state",
            "mt_sc_checks", "mtg_state", "mtg_calls", "mt_rx", "ovt_type_in", "ovt_type_out", "ovm_boot", "smp_er_lock",
-           "mt1_switches", "ovm_dma"]
+           "mt1_switches", "ovm_dma", "mt_healthy", "mt_guest_poll"]
 
 
 class BuildError(Exception):

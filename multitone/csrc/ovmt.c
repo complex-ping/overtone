@@ -90,12 +90,14 @@ static u8 link_in[MT_LINK_BYTES] D_ = {0};
 static struct mt_link want D_ __attribute__((aligned(4))) = {0};
 static u8 pend[MT_REC_MAX] D_ __attribute__((aligned(4))) = {0};
 static u32 pend_len D_ = 0, pend_ver D_ = 0;
-static u8 csec[512] D_ __attribute__((aligned(16))) = {0};
-static u8 cwork[512] D_ __attribute__((aligned(16))) = {0};
-static u8 lsec[512] D_ __attribute__((aligned(16))) = {0};     /* the legacy test's sectors (stock's tasks) */
-static u8 lstamp[512] D_ __attribute__((aligned(16))) = {0};
+/* the sectors stock's +Drive driver reads and writes by DMA: in BSS, outside the chunk's image (the platform loader
+ * zeroes it), so no DMA ever writes into the bytes the build places (dn2-wishes' RAM guard) */
+static u8 csec[512] __attribute__((aligned(16)));
+static u8 cwork[512] __attribute__((aligned(16)));
+static u8 lsec[512] __attribute__((aligned(16)));              /* the legacy test's sectors (stock's tasks) */
+static u8 lstamp[512] __attribute__((aligned(16)));
+u8 ovm_dma[512] __attribute__((aligned(16)));                  /* boot112.c's sector (MT112_DMA) */
 static u32 pid_count D_ = 0;
-u8 ovm_dma[512] D_ __attribute__((aligned(16))) = {0};       /* boot112.c's sector (MT112_DMA) */
 u32 mt1_switches D_ = 0;                                     /* stock's project LOADs and NEWs (ovmt.S) */
 
 static u32 get32(const u8 *p)
