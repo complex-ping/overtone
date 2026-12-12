@@ -30,7 +30,7 @@
 #define MT_SV_MAX     0x10000u                  /* to the kernel's chunk (mt.h MT_LOAD) */
 #define MT_SV_MAGIC   0x4D545356u               /* 'MTSV' */
 #define MT_SV_MAJOR   1u
-#define MT_SV_MINOR   0u
+#define MT_SV_MINOR   1u                        /* 1 (stage 1 1.1.0, 2026-12-12): MT_SV_LIMITS */
 #define MT_SV_BODY    24u                       /* the CRC covers the chunk from here: the entries, the code */
 
 /* the entries (an index never changes) */
@@ -50,7 +50,8 @@
 #define MT_SV_IDS_LIB_PUT   13u     /* mt_ids_lib_put */
 #define MT_SV_IDS_UIN_START 14u     /* mt_ids_uin_start */
 #define MT_SV_IDS_UIN_SLOT  15u     /* mt_ids_uin_slot */
-#define MT_SV_COUNT         16u
+#define MT_SV_LIMITS        16u     /* (minor 1) not code: struct mt_sv_limits, stage 1's guest-size limits */
+#define MT_SV_COUNT         17u
 
 struct mt_sv_ent {
     const void *fn;
@@ -60,6 +61,30 @@ struct mt_sv_ent {
 struct mt_sv_head {
     mt_u32 magic, version, count, len, crc, release;
     struct mt_sv_ent e[MT_SV_COUNT];
+};
+
+/* ENTRY MT_SV_LIMITS (minor 1; 2026-12-12, the User: a later change of the guest size limits needs only a new stage 1
+ * and the web page, never a guest recompile): its fn points to this record, right after the table (inside the chunk,
+ * before its code: the ColdFire check scans from the record's end), its caps bit 0 set. The limits a guest's receiver
+ * (guestrx.c, through s1.h mt1_lim_get) checks a BEGIN2 against, as the stage 1 that booted it checks the slot.
+ *   magic 'MTLM'; version major << 16 | minor (a reader takes any minor of its major and reads only the fields it
+ *   knows); size, the record's bytes (MT_SV_LIM_WORDS words for major 1); then the fields; spare words are 0 until a
+ *   later minor gives them a meaning (e.g. the slot span a guest may use); check, the last word: ~ the XOR of every
+ *   word before it.
+ * Version 1.0's fields: img_max (s1.h MT1_IMG_MAX: the unpacked MAIN OS, format v2), v2_room (MT1_V2_ROOM: the v2
+ * ranges' staged bytes, each padded to 4), v1_room (MT1_CONT_MAX - 512: a v1 container's bytes). A reader takes the
+ * record only when the table holds (magic, major, count, len) and the record holds (inside the chunk, magic, major,
+ * size, check) and its values are under 16 MiB (s1.h MT1_LIM_CAP, a bound against nonsense: stage 1 places a slot with
+ * its own limits); else it keeps its compiled values. */
+#define MT_SV_LIM_MAGIC   0x4D544C4Du           /* 'MTLM' */
+#define MT_SV_LIM_MAJOR   1u
+#define MT_SV_LIM_MINOR   0u
+#define MT_SV_LIM_WORDS   16u
+struct mt_sv_limits {
+    mt_u32 magic, version, size;
+    mt_u32 img_max, v2_room, v1_room;
+    mt_u32 spare[MT_SV_LIM_WORDS - 7u];
+    mt_u32 check;
 };
 
 /* -- a guest's side (svstub.c, svneed.c) -------------------------------------------------------------------------- */

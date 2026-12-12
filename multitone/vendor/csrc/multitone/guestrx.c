@@ -27,7 +27,8 @@
  *   8 BEGIN2  as BEGIN, then u32 img_len, u32 img_crc, u32 nranges, 4 x (u32 off, u32 len, u32 crc): a slot in format
  *                v2 (s1.h struct mt1_slot2: the MAIN OS stored unpacked, then the container's other bytes); length
  *                and CRC are the whole payload's; refused (1) unless s1.h's mt1_slot2_room takes the fields as
- *                stage 1 does. WRITE and END as for BEGIN; END writes the v2 header.
+ *                stage 1 does (a guest: mt1_slot2_room_rt, with the booting stage 1's limits, its services entry
+ *                MT_SV_LIMITS; 2026-12-12). WRITE and END as for BEGIN; END writes the v2 header.
  *   9 ROUTE   u32 flags -> the root's MT1_ROOT_NOBS bit set as flags' bit 0 (1: stage 1 chains without the reset when
  *                the guest allows it, docs/design/multitone/multitone-nobs.md; 0: the reset route), its other fields kept
  *                (protocol 3; the nobs branch alone had it as 8, which BEGIN2 already was). Bit 0 set (the jump) is taken
@@ -317,6 +318,20 @@ static int slot_header(u32 slot, int valid)
     return MT_WRITE(MT1_SLOT_SECTOR(slot), 512u, sec);
 }
 
+/* a v2 header's room as the stage 1 that runs this receiver takes it: stage 1's own receiver (s1rx.c, the kernel
+ * chunk) its compiled limits; a guest's the booting stage 1's (s1.h mt1_slot2_room_rt: its services entry
+ * MT_SV_LIMITS, else the compiled values; 2026-12-12) */
+#ifdef MT1_KERNEL
+#define RX_ROOM(h) mt1_slot2_room(h)
+#else
+static u32 rx_room(const struct mt1_slot2 *h) __attribute__((noinline));
+static u32 rx_room(const struct mt1_slot2 *h)   /* (one copy for the two callers: Wishes' USB image is near 2 MiB) */
+{
+    return mt1_slot2_room_rt(h);
+}
+#define RX_ROOM(h) rx_room(h)
+#endif
+
 static int slot_valid(u32 slot)
 {
     if (slot == 0 || slot >= MT_SLOTS || MT_READ(MT1_SLOT_SECTOR(slot), 512u, sec))
@@ -327,7 +342,7 @@ static int slot_valid(u32 slot)
         return 0;
     if (h->version == MT1_VERSION)
         return h->crc == crc(h, sizeof *h - 4u);
-    return h->version == MT1_VERSION2 && h2->crc2 == crc(h2, sizeof *h2 - 4u) && mt1_slot2_room(h2) != 0;
+    return h->version == MT1_VERSION2 && h2->crc2 == crc(h2, sizeof *h2 - 4u) && RX_ROOM(h2) != 0;
 }
 
 /* --- the header recorder (MTHL, the User 2026-11-30; hlrec.h, docs/design/multitone/hdrlog.md) -------------------
@@ -723,7 +738,7 @@ static u32 cmd_begin(u32 n, int v2)
             h->r[k].len = s7_get32(rq + 67 + 12u * k);
             h->r[k].crc = s7_get32(rq + 71 + 12u * k);
         }
-        if (!mt1_slot2_room(h)) {
+        if (!RX_ROOM(h)) {
             rx_why = MT_RX_WHY(MT_RX_ROOM, 2);
             return 1;
         }

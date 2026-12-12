@@ -94,11 +94,34 @@ struct mt1_slot2 {
     uint32_t crc2;                           /* CRC-32 of the 124 bytes before it */
 };
 
-/* a v2 header's fields (its CRC apart) as stage 1 takes them -> the ranges' staged bytes (each padded to 4), or 0
- * when anything is out of bounds: the image inside the window's image part and at least MT_IMG_MIN; 1..MT1_RANGES
- * ranges, the first at the container's start (its ELE3 header), each non-empty, in order, not overlapping, inside
- * the container's NOR span; the ranges inside MT1_V2_ROOM; len exactly the image part and the ranges. The receiver
- * (guestrx.c) refuses a BEGIN2 that fails it, stage 1 a slot.
+/* a v2 header's fields (its CRC apart) checked against IMG_MAX and V2_ROOM -> the ranges' staged bytes (each padded
+ * to 4), or 0 when anything is out of bounds: the image at most IMG_MAX and at least MT_IMG_MIN; 1..MT1_RANGES ranges,
+ * the first at the container's start (its ELE3 header), each non-empty, in order, not overlapping, inside the
+ * container's NOR span; the ranges inside V2_ROOM; len exactly the image part and the ranges. */
+static inline uint32_t mt1_slot2_fit(const struct mt1_slot2 *h, uint32_t img_max, uint32_t v2_room)
+{
+    if (h->base != 0x0112u || h->img_len < MT_IMG_MIN || h->img_len > img_max)
+        return 0;
+    if (h->nranges == 0 || h->nranges > MT1_RANGES || h->r[0].off != 0)
+        return 0;
+    uint32_t total = 0, next = 0;
+    for (uint32_t k = 0; k < h->nranges; k++) {
+        const struct mt1_rng *r = &h->r[k];
+        if (r->len == 0 || r->off < next || r->len > MT_CONT_HI - MT_CONT_LO
+            || r->off > MT_CONT_HI - MT_CONT_LO - r->len)
+            return 0;
+        next = r->off + r->len;
+        uint32_t padded = (r->len + 3u) & ~3u;
+        if (padded > v2_room - total)
+            return 0;
+        total += padded;
+    }
+    return h->len == MT1_V2_RNG(h->img_len) + total ? total : 0;
+}
+
+
+/* the same with stage 1's own limits (MT1_IMG_MAX, MT1_V2_ROOM): as stage 1 takes a slot. The receiver (guestrx.c)
+ * refuses a BEGIN2 that fails it, stage 1 a slot (a guest's receiver: mt1_slot2_room_rt, the booting stage 1's).
  * MT1_KERNEL (stage 1's kernel chunk, scripts/gen_multitone_code.py; 2026-12-11, the chunk had no room for the kept
  * stamp): one copy, kernel.c's (MT1_KERNEL_DEFS), not one per file that uses it (stage1.c and guestrx.c, 172 B each);
  * every other build keeps it static inline. */
@@ -112,23 +135,64 @@ uint32_t mt1_slot2_room(const struct mt1_slot2 *h)
 static inline uint32_t mt1_slot2_room(const struct mt1_slot2 *h)
 #endif
 {
-    if (h->base != 0x0112u || h->img_len < MT_IMG_MIN || h->img_len > MT1_IMG_MAX)
-        return 0;
-    if (h->nranges == 0 || h->nranges > MT1_RANGES || h->r[0].off != 0)
-        return 0;
-    uint32_t total = 0, next = 0;
-    for (uint32_t k = 0; k < h->nranges; k++) {
-        const struct mt1_rng *r = &h->r[k];
-        if (r->len == 0 || r->off < next || r->len > MT_CONT_HI - MT_CONT_LO
-            || r->off > MT_CONT_HI - MT_CONT_LO - r->len)
-            return 0;
-        next = r->off + r->len;
-        uint32_t padded = (r->len + 3u) & ~3u;
-        if (padded > MT1_V2_ROOM - total)
-            return 0;
-        total += padded;
-    }
-    return h->len == MT1_V2_RNG(h->img_len) + total ? total : 0;
+    return mt1_slot2_fit(h, MT1_IMG_MAX, MT1_V2_ROOM);
+}
+#endif
+
+/* The guest-size limits of the stage 1 that booted this firmware (2026-12-12, stage 1 1.1.0; the User: a later change
+ * of them needs only a new stage 1 and the web page, never a guest recompile): its services table's entry
+ * MT1_SV_LIMITS, the record csrc/mtdata/services.h describes (struct mt_sv_limits; services.c's _Static_assert ties
+ * these constants to it), when the table holds (magic 'MTSV', major 1, the entry inside it, its caps bit 0, the record
+ * inside the chunk) and the record holds (magic 'MTLM', major 1, its size, its check word) and its values are under
+ * MT1_LIM_CAP (a bound against nonsense; stage 1 itself places a slot with its own limits); else the values compiled
+ * here, today's (a stage 1 1.0.x, which has no such entry; no stage 1; a broken table). Self-contained (no svstub.c),
+ * for every member that vendors guestrx.c. */
+#define MT1_SV_AT        0x47EF0000u         /* services.h MT_SV_AT */
+#define MT1_SV_MAJOR     1u
+#define MT1_SV_LIMITS    16u                 /* services.h MT_SV_LIMITS */
+#define MT1_LIM_MAGIC    0x4D544C4Du         /* 'MTLM' */
+#define MT1_LIM_MAJOR    1u
+#define MT1_LIM_WORDS    16u
+#define MT1_LIM_CAP      0x01000000u         /* 16 MiB: against nonsense, not the RAM (stage 1 has its own limits) */
+struct mt1_lim {
+    uint32_t img_max, v2_room, v1_room;
+};
+
+#ifndef MT1_KERNEL
+static inline void mt1_lim_get(struct mt1_lim *l)
+{
+    const volatile uint32_t *t = (const volatile uint32_t *)MT1_SV_AT;
+    const uint32_t rec = 4u * MT1_LIM_WORDS;
+    l->img_max = MT1_IMG_MAX;
+    l->v2_room = MT1_V2_ROOM;
+    l->v1_room = MT1_CONT_MAX - 512u;
+    uint32_t count = t[2], len = t[3];
+    if (t[0] != 0x4D545356u || t[1] >> 16 != MT1_SV_MAJOR || count <= MT1_SV_LIMITS || count > 64u
+        || len > 0x10000u || len < 24u + 8u * count + rec)
+        return;
+    uint32_t at = t[6u + 2u * MT1_SV_LIMITS], caps = t[7u + 2u * MT1_SV_LIMITS];
+    if (!(caps & 1u) || (at & 3u) || at < MT1_SV_AT + 24u + 8u * count || at > MT1_SV_AT + len - rec)
+        return;
+    const volatile uint32_t *r = (const volatile uint32_t *)at;
+    uint32_t x = 0;
+    for (uint32_t k = 0; k < MT1_LIM_WORDS - 1u; k++)
+        x ^= r[k];
+    if (r[0] != MT1_LIM_MAGIC || r[1] >> 16 != MT1_LIM_MAJOR || r[2] != rec || r[MT1_LIM_WORDS - 1u] != ~x)
+        return;
+    uint32_t img = r[3], v2 = r[4], v1 = r[5];
+    if (img < MT_IMG_MIN || img > MT1_LIM_CAP || v2 > MT1_LIM_CAP || v1 > MT1_LIM_CAP)
+        return;
+    l->img_max = img;
+    l->v2_room = v2;
+    l->v1_room = v1;
+}
+
+/* mt1_slot2_room with the booting stage 1's limits (a guest's receiver, guestrx.c) */
+static inline uint32_t mt1_slot2_room_rt(const struct mt1_slot2 *h)
+{
+    struct mt1_lim l;
+    mt1_lim_get(&l);
+    return mt1_slot2_fit(h, l.img_max, l.v2_room);
 }
 #endif
 
