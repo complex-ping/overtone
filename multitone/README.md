@@ -23,13 +23,16 @@ Flashed alone, it is Overtone 1.15. Installed into a Multitone slot, stage 1 boo
   stamped it loads as FM TONE, as stock loads a machine it does not have.
 - **The 7D 03 receiver** (Multitone `docs/protocol-7d03.md`): INFO, installs into slots, PICK, ROUTE, FORGET, NOTE and
   the rest, as Multitone's other members answer them. RESTART is answered only while REMOTE CONTROL is ON (below);
-  while it is OFF, RESTART is refused (status 1).
+  while it is OFF, RESTART is refused (status 1). **SIDECAR** (command 16, the sample sidecar, Multitone
+  `spec/sample-sidecar.md` 6.1) is answered by the member's own copy of the sidecar code (the kit's
+  `mtdata/sidecar.c`, built with `MT_SV_OWN`), so it works with or without stage 1, and INFO's capability bit 5 is
+  always set.
 - **REMOTE CONTROL** in SETTINGS > SYSTEM > USB CONFIG (a fourth row, after stock's three; `csrc/ovset.c`,
   `csrc/ovusb.S`): ON by default; a FACTORY RESET from the start-up menu turns it OFF. It is kept on the +Drive in
   the member's own settings sector, OVSS (registry format line 26: one sector at END-0x17FF, END the device's last
   sector; magic `OVSS`, version 1, bit 0 of the flags word set while OFF, a check word). It is read once when the
   +Drive is up and written from the UI loop after a change.
-- **The test channel** (`csrc/ovdbg.c`, `vendor/csrc/devtest`): the same test channel that Wishes, RIFT and
+- **The test channel** (`csrc/ovdbg.c`, the kit's `devtest/`): the same test channel that Wishes, RIFT and
   Multitone's stage 1 carry (SysEx `F0 00 20 3C 7D 01`, USB only, commands 33..42). It answers BUILDINFO, PEEK
   (a whitelist of RAM), COUNTERS, TRACE, STATE, SCREEN (the frame on the glass), ARM and KEY (panel keys played
   through stock's own key entry, only after the host's ARM handshake; SETTINGS only with a destructive arm;
@@ -44,12 +47,15 @@ Flashed alone, it is Overtone 1.15. Installed into a Multitone slot, stage 1 boo
 - `csrc/ovmt.c`, `csrc/ovmt.S`: the member glue (written for this port).
 - `csrc/ovset.c`, `csrc/ovusb.S`: REMOTE CONTROL and OVSS (the pattern of w0ts' DigiRust port).
 - `csrc/ovdbg.c`: the test channel's framing and its hooks (the pattern of dn2-wishes `csrc/multitone/s1dbg.c`).
-- `vendor/csrc/`: Multitone's shared C, unchanged copies from dn2-wishes (`csrc/mtdata`, `csrc/multitone`,
-  `csrc/safemode/stock7.h`, `csrc/devtest/devtest.c`, `devtest.h`, `whitelist.c`) and from w0ts' RIFT port
-  (`csrc/multitone/guestrx.c`, `csrc/sampler/mtguest.c`), all AGPL-3.0-or-later. One change: the +Drive sector
-  buffers that stock's driver fills by DMA (`slotchk112.c` head and stamp, `guestrx.c` sec, `mtguest.c` mtg_sec) are
-  in BSS, which the platform loader zeroes, never in the chunk's image (dn2-wishes' RAM guard), as in w0ts' DigiRust
-  and RIFT ports.
+- `../third_party/multitone/kit/csrc/`: Multitone's shared C, the **Multitone kit**, a git submodule pinned to a
+  commit (`kit/README.md`): the one copy every Multitone firmware builds from, never a copy kept here. A fresh checkout
+  needs `git submodule update --init third_party/multitone` before `build_mt.py` runs. It is offered under
+  AGPL-3.0-or-later OR MIT (`kit/LICENSE`); Overtone takes it under AGPL-3.0-or-later. `build_mt.py` compiles
+  `mtdata/` (the data rule, the slot check, the stamps, the sample sidecar), `multitone/guestrx.c` and `msg.c`,
+  `devtest/devtest.c` and `whitelist.c`, and `sampler/mtguest.c`, with the kit's switches for a member: `MT_RX_NUMBER`
+  (5), `MT_RX_NO_PAUSE`, `MT_RX_NO_HEALTHY`, `MT_RX_REMOTE`, `DT_STAGE1`, `MT_SEC_BSS` (the +Drive sector buffers that
+  stock's driver fills by DMA, `slotchk112.c` head and stamp, `guestrx.c` sec, in BSS, which the platform loader zeroes,
+  never in the chunk's image) and `MT_SV_OWN` (the member's own copy of the services' code: SIDECAR without stage 1).
 - `identity.py`: the descriptor's format (dn2-wishes `src/dnfw/multitone/identity.py`).
 - `build_mt.py`: compiles the chunk (a ColdFire GCC: `m68k-linux-gnu-gcc`), writes the detours over stock 1.12 sites
   that Overtone 1.15 leaves as stock (its list `SITES`, each checked before it is written), adds the chunk to the

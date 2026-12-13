@@ -6,7 +6,8 @@
 
 Needs Python 3.11+ and a ColdFire GCC (m68k-linux-gnu-gcc, binutils; CROSS=<prefix> to name another). It:
   1. makes Overtone's build from the stock file with patcher/patch.py's own code, and takes its MAIN OS (unpacked);
-  2. compiles the member chunk (multitone/csrc: ovmt.c, ovmt.S; multitone/vendor/csrc: Multitone's shared C, unchanged)
+  2. compiles the member chunk (multitone/csrc: ovmt.c, ovmt.S; third_party/multitone/kit/csrc: Multitone's shared C,
+     the Multitone kit, a git submodule)
      to run at LOAD, with this build's MTFW descriptor (spec/identity.md 3.4; identity.py) compiled in;
   3. detours the stock 1.12 sites in SITES into it, each checked to hold the bytes Overtone's build has there first,
      and adds the chunk to the MAIN OS's DNFW area as one more CODE chunk (the platform loader copies it, zeroes its
@@ -61,15 +62,20 @@ CPU = "5475"
 CFLAGS = [f"-mcpu={CPU}", "-Os", "-std=gnu11", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fno-pic",
           "-fno-common", "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-fdata-sections",
           "-fomit-frame-pointer", "-fno-asynchronous-unwind-tables", "-Wall", "-Wextra", "-Werror"]
-V = HERE / "vendor" / "csrc"
+# Multitone's shared C: the Multitone kit, a git submodule pinned to a commit (third_party/multitone/kit/README.md;
+# AGPL-3.0-or-later OR MIT, kit/LICENSE). A fresh checkout: git submodule update --init third_party/multitone
+V = ROOT / "third_party" / "multitone" / "kit" / "csrc"
 SOURCES = [HERE / "csrc/ovmt.c", HERE / "csrc/ovmt.S", HERE / "csrc/ovset.c", HERE / "csrc/ovusb.S",
            HERE / "csrc/ovdbg.c",
            V / "devtest/devtest.c", V / "devtest/whitelist.c",
            V / "mtdata/record.c", V / "mtdata/stamp.c", V / "mtdata/boot.c", V / "mtdata/boot112.c",
            V / "mtdata/slotchk.c", V / "mtdata/slotchk112.c", V / "mtdata/boot112.S", V / "mtdata/slotchk112.S",
            V / "mtdata/svstub.c", V / "mtdata/svstub.S",
+           V / "mtdata/sidecar.c",                  # SIDECAR (16): its own copy (MT_SV_OWN)
            V / "multitone/s1quest.c", V / "multitone/guestrx.c", V / "multitone/msg.c", V / "sampler/mtguest.c"]
 DEFINES = {"MT112_DMA": "({ extern unsigned char ovm_dma[]; ovm_dma; })",   # boot112.c: its sector
+           "MT_SEC_BSS": "1",              # guestrx.c sec, slotchk112.c head/stamp: in BSS (stock's DMA fills them)
+           "MT_SV_OWN": "1",               # svstub.S: no forwarders; SIDECAR answered without stage 1
            "MT_RX_NUMBER": f"{NUMBER}u",   # guestrx.c: INFO's registry number
            "MT_RX_NO_PAUSE": "1",          # no install box (Overtone has no page of its own for it)
            "MT_RX_NO_HEALTHY": "1",        # the healthy report is mtguest.c's
