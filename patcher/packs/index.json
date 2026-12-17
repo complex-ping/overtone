@@ -7,10 +7,10 @@
   "out_name": "Overtone-2.0.syx"
  },
  {
-  "id": "Overtone-2.0",
-  "title": "Overtone 2.0",
+  "id": "Overtone-1.15",
+  "title": "Overtone 1.15",
   "stock_sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35",
-  "out_sha256": "05f27c5414a2995e21607e791aaea285c21a23dfc675d9eeba91a3aecea8a7c9",
-  "out_name": "Overtone-2.0.syx"
+  "out_sha256": "2f32d6b4d04e3a05fe4af70fd9b3bf36566fa3d00c79766175e9eb77530b8026",
+  "out_name": "Overtone-1.15.syx"
  }
 ]
