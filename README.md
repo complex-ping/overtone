@@ -3,9 +3,10 @@
 Custom firmware for the **Elektron Digitone II** (OS 1.12) that adds new machines, per-track effects and a lot more
 modulation, while keeping your projects in Elektron's format.
 
-- **Four new machines:** SOPHIE, MACHINEDRUM, LOOP and THRU
-- **An insert effect on every track:** flanger, phaser, chorus or reverb
+- **Five new machines:** PRISM, SOPHIE, MACHINEDRUM, LOOP and THRU
+- **An insert effect on every track:** flanger, phaser, chorus, reverb, a pitch-shifting delay or a grain shifter
 - **Envelope followers**, a **second arpeggiator** that works as a step modulator, and an arp that plays in your scale
+- **Euclidean sequencing you can lock and modulate**
 - **GROOVE**, a step-by-step timing editor that replaces swing
 - **Instant pattern switching** that keeps your place in the bar
 - **Parameter slides**, and knobs that show what is actually playing
@@ -51,6 +52,22 @@ It writes the same file next to the .zip. The unzipped folder or the .syx work a
 ## The machines
 
 Choose them like any other machine: **[FUNC] + [SYN]** on a track.
+
+### PRISM
+
+<img src="docs/img/prism.png" width="400" alt="PRISM page">
+
+A stereo wavetable voice for drones, chords and shifting textures, with **11 algorithms** built around a cluster of
+oscillators. Everything is on one page:
+
+- **TUNE** tunes it, **ALGO** picks the algorithm.
+- **SPAN** detunes the cluster and, turned clockwise, widens it. **SEED** changes how its oscillators are arranged.
+- **MRPH** and **SCAN** move through the waves.
+- **WARP** bends the sound in a way that depends on the algorithm. **FUSE** adds chorus to the left; what it adds to the
+  right also depends on the algorithm, often drive.
+
+A PRISM note is a stereo pair and uses two of the Digitone's 16 voices, so you get 8 notes. Unison 2 uses four. In the
+VOICE menu, **SPREAD** sets the width.
 
 ### SOPHIE
 
@@ -100,8 +117,9 @@ plays back what it caught, at the trig's pitch.
 
 Plays **another track's output** through this track's overdrive, filter, amp, pan and insert. **SRC** picks the track
 (or CUST, as on LOOP), **GAIN** the level, **MIX** fades from the original to the processed sound, and **MONO** chooses
-stereo or mono. A THRU track follows its source's arpeggiator: every arp note of the source plays through it, as long as
-the source's note.
+stereo or mono. Picking a source layers the two tracks, so a trig on either plays both; switching to another machine
+undoes it. Overlapping notes on the source share one open THRU note, so chords and long notes keep their level. It also
+follows its source's arpeggiator.
 
 ## Insert effects
 
@@ -109,13 +127,22 @@ the source's note.
 
 Every track gets its own effect, on top of the shared delay, reverb and chorus.
 
-- **[FX] page 1:** **M.SEL** picks **FLNG**, **PHSR**, **CHOR** or **REVB**, and **MOD** sets the dry/wet. Both can be
-  p-locked, so a single trig can switch effects.
+- **[FX] page 1:** **M.SEL** picks **FLNG**, **PHSR**, **CHOR**, **REVB**, **PDLY** or **GRAN**, and **MOD** sets the
+  dry/wet. Both can be p-locked, so a single trig can switch effects.
 - **[FX] page 2:** the effect's knobs. **FL.RT** places it before the filter (in stereo; the track then uses two voices
-  per note) or after the pan.
+  per note) or after the pan. PDLY and GRAN always run after the pan and use all eight knobs.
 - **[FX] page 3:** move the stock bit reduction and overdrive before or after the filter.
 
-The flanger is an original design; the phaser, chorus and reverb are ports of the Monomachine's.
+<img src="docs/img/fx-pdly.png" width="400" alt="PDLY knobs"> <img src="docs/img/fx-gran.png" width="400" alt="GRAN knobs">
+
+- **PDLY** is a delay with a pitch shifter. **TIME** goes from under a millisecond to the tempo's 1/64, then through tempo
+  divisions up to a whole bar. **SHFT** shifts the pitch, **FDBK** can be positive or negative, and **SPRD**, **DRIV**,
+  **WDTH** and **LCUT** shape the repeats.
+- **GRAN** is a grain shifter. **PTCH** sets the pitch, **GLEN** the grain length, **DTUN** detunes left against right,
+  and **TIME** and **FDBK** turn it into anything from a doubler to a smeared delay.
+
+The flanger is an original design, PDLY and GRAN are inspired by the Vhikk X, and the phaser, chorus and reverb are ports
+of the Monomachine's.
 
 ## Modulation
 
@@ -181,6 +208,21 @@ and the groove also plays with the per-track scale setting RESET INF.
 **Swing settings:** to match any Elektron swing value, set LEN 2, step 1 to half the percentage and step 2 to 50 minus
 that (60 % = 30 and 20).
 
+### Euclidean locks and modulation
+
+<img src="docs/img/eucl.png" width="400" alt="Euclidean page">
+
+The Euclidean page (**[FUNC] + [AMP]**) works like any other page:
+
+- **P-locks:** hold a trig and turn **PL1**, **PL2**, **EUC**, **RO1**, **RO2**, **TRO** or **OP**. The lock applies from that
+  trig to the end of the loop, and the trig keys show the resulting pattern.
+- **Locks on empty steps:** hold a step without a hit and turn any knob. The key turns yellow and the lock plays without a
+  note. Click it to remove it.
+- **Modulation:** the same seven knobs are destinations for every LFO, envelope follower and arp, under **EUCL** in the DEST
+  lists.
+
+**LEN** can't be locked or modulated, because that would push the track out of step with the others.
+
 ### Instant pattern switch
 
 Hold **[PTN]** and press **[YES]** to turn it on (**[NO]** turns it off). A new pattern then starts at the next step
@@ -195,8 +237,8 @@ was, insert effects included. Lock trigs slide too, so you can glide parameters 
 
 ### Knobs that show what is playing
 
-While the sequencer runs, the knobs show the live value, including p-locks, slides and modulation. Hold a page key to see
-the values you set. To turn this off, set **[SETTINGS] > SYSTEM > LIVE KNOBS** to OFF: the knobs then show the stored
+While the sequencer runs, or while a note you play sounds, the knobs show the live value, including p-locks, slides and
+modulation. Hold a page key to see the values you set. To turn this off, set **[SETTINGS] > SYSTEM > LIVE KNOBS** to OFF: the knobs then show the stored
 values, as on Elektron's OS. The setting is kept over power cycles and project loads.
 
 ### Undo and redo
@@ -221,8 +263,9 @@ shows UNDO / REDO. Changing the pattern starts a new history.
 - **OS 1.12 only.** The builder refuses any other file.
 - **Projects** stay in Elektron's format. Opening Overtone projects on Elektron's OS isn't tested, so keep a copy.
 - **Swing is gone.** Saved swing is ignored; use GROOVE instead.
-- **DSP load:** LOOP, SOPHIE and MACHINEDRUM cost more than the stock machines. If the audio crackles, check
-  **[SETTINGS] > SYSTEM > DSP LOAD** and use fewer voices.
+- **DSP load:** PRISM, LOOP, SOPHIE, MACHINEDRUM and the PDLY and GRAN effects cost more than the stock ones. If the audio
+  crackles, look at **[SETTINGS] > SYSTEM**: **DSP LOAD** is the average and **DSP PEAK** the worst moment. Keep the peak under
+  100 % by using fewer voices or effects.
 - **MACHINEDRUM voices are managed for you:** at most 8 ring at once, and a big unison sounds with up to 8 voices. When a
   new note needs room, the quietest voice fades out (2.7 ms), so long decays keep ringing over drum hits. While the DSP is
   busy only inaudible tails are cut, unless the load passes 90 %.
@@ -235,7 +278,7 @@ shows UNDO / REDO. Changing the pattern starts a new history.
 ## How it's made
 
 Overtone was developed with [Claude Code](https://claude.com/claude-code) and the
-[digitone-2-modding-skill](https://github.com/complex-ping/digitone-2-modding-skill). Every build passes about 190
+[digitone-2-modding-skill](https://github.com/complex-ping/digitone-2-modding-skill). Every build passes about 280
 checks in two emulators (the Digitone's main OS in [digikit](https://github.com/m-dwyer/digikit) and its DSP in a SHARC
 emulator) before it is tried on a real unit.
 
@@ -255,6 +298,7 @@ it.
   references.
 - **Elektron's Machinedrum and Monomachine**: the MACHINEDRUM machine and the PHSR, CHOR and REVB effects are ports of
   their sound engines.
+- **Vhikk X**: PRISM, PDLY and GRAN are inspired by it; the code and wavetables are Overtone's own.
 - [naturarum/dn2-cfw](https://github.com/naturarum/dn2-cfw) (Digiwerk) showed how to ship Digitone II firmware as a
   patcher.
 
