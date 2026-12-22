@@ -118,8 +118,8 @@ plays back what it caught, at the trig's pitch.
 Plays **another track's output** through this track's overdrive, filter, amp, pan and insert. **SRC** picks the track
 (or CUST, as on LOOP), **GAIN** the level, **MIX** fades from the original to the processed sound, and **MONO** chooses
 stereo or mono. Picking a source layers the two tracks, so a trig on either plays both; switching to another machine
-undoes it. Overlapping notes on the source share one open THRU note, so chords and long notes keep their level. It also
-follows its source's arpeggiator.
+undoes it. THRU always plays as a single voice: overlapping notes on the source share one open note, and a new note fades
+the old one out, so chords and quick hits keep their level. It also follows its source's arpeggiator.
 
 ## Insert effects
 
@@ -266,9 +266,8 @@ shows UNDO / REDO. Changing the pattern starts a new history.
 - **DSP load:** PRISM, LOOP, SOPHIE, MACHINEDRUM and the PDLY and GRAN effects cost more than the stock ones. If the audio
   crackles, look at **[SETTINGS] > SYSTEM**: **DSP LOAD** is the average and **DSP PEAK** the worst moment. Keep the peak under
   100 % by using fewer voices or effects.
-- **MACHINEDRUM voices are managed for you:** at most 8 ring at once, and a big unison sounds with up to 8 voices. When a
-  new note needs room, the quietest voice fades out (2.7 ms), so long decays keep ringing over drum hits. While the DSP is
-  busy only inaudible tails are cut, unless the load passes 90 %.
+- **No voice limits:** MACHINEDRUM and PRISM notes all play, and their tails ring out, however busy the pattern is. Many MACHINEDRUM
+  voices with an insert on every track can still push the DSP past 100 %.
 - **GROOVE** is global for now (per track is planned). Tempo-synced LFOs and delays follow the BPM, not the groove.
 - **Overbridge** only knows Elektron's parameter names and ranges.
 - **Elektron's key combinations cover Overtone's parameters too:** [TRK] + [PLAY] clears them with the preset, [PARAMETER] + [NO]
