@@ -212,6 +212,7 @@ function refresh() {
   $("#title").textContent = p ? p.title.replace(/^Overtone /, "") : "";
   $("#outName").textContent = $("#outName2").textContent = p ? p.out_name : "the file";
   $("#go").disabled = busy || !input || !p;
+  $("#pack").disabled = busy;   // the version being built stays the version shown
   $("#go").classList.toggle("primary", !out);   // once built, Save is the button to press
   stepState("#s1", input ? "done" : "active");
   stepState("#s2", input ? "done" : "active");
@@ -343,7 +344,7 @@ $("#go").onclick = async () => {
     const r = await ask(py, { cmd: "finish", streams }, [streams[3].buffer, streams[7].buffer]);
     const got = await sha256(r.done);
     if (got !== p.out_sha256) throw new Error(`The result isn't the tested build (sha256 ${got.slice(0, 16)}…). Nothing to save; please report this on the project page.`);
-    out = r.done;
+    out = { bytes: r.done, pack: p };
     $("#progress").className = "progress";
     $("#saveRow").hidden = false;
     $("#save").focus();
@@ -361,11 +362,10 @@ $("#go").onclick = async () => {
 };
 
 $("#save").onclick = () => {
-  const p = pack();
-  if (!out || !p) return;
+  if (!out) return;
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([out], { type: "application/octet-stream" }));
-  a.download = p.out_name;
+  a.href = URL.createObjectURL(new Blob([out.bytes], { type: "application/octet-stream" }));
+  a.download = out.pack.out_name;   // the version that was built
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };

@@ -43,7 +43,7 @@ You need a Digitone II, a USB cable and **Elektron Transfer**.
 With Python 3.11 or later, download Overtone from [Releases](../../releases), unzip it and run:
 
 ```bash
-python3 patcher/patch.py ~/Downloads/Digitone_II_OS1.12_dist.zip
+python3 patcher/patch.py --pack Overtone-2.4 ~/Downloads/Digitone_II_OS1.12_dist.zip
 ```
 
 It writes the same file next to the .zip. The unzipped folder or the .syx work as input too.
@@ -104,7 +104,8 @@ plays back what it caught, at the trig's pitch.
   (push knob A to pick any mix of tracks, inputs, send effects and USB). **OFF** freezes the buffer but keeps it in
   time, so turning the source back on lands on the beat. SRC can be p-locked.
 - **LEN** sets the length (hold [FUNC] for 4, 8, 16, 32 … 128 steps). **FDBK** overdubs, **MIX** fades from the source
-  to the loop, **SLCE** cuts the take into slices played by note.
+  to the loop, **SLCE** cuts the take into slices played by note. With MIX fully up, the
+  source track is replaced by the loop, even while the LOOP track has no trigs or is muted.
 - **Page 2** shows the waveform. Set start, end, pitch and direction; push A or B to link start and end into a moving
   window. **TAPE** mode ties speed to pitch, **STRC** time-stretches so they're independent. Hold [FUNC] while turning
   SPED or PTCH to jump between musical ratios and intervals.
@@ -135,7 +136,7 @@ Every track gets its own effect, on top of the shared delay, reverb and chorus.
 
 <img src="docs/img/fx-pdly.png" width="400" alt="PDLY knobs"> <img src="docs/img/fx-gran.png" width="400" alt="GRAN knobs">
 
-- **PDLY** is a delay with a pitch shifter. **TIME** goes from under a millisecond to the tempo's 1/64, then through tempo
+- **PDLY** is a delay with a pitch shifter. **TIME** goes from about 3 ms to the tempo's 1/64, then through tempo
   divisions up to a whole bar. **SHFT** shifts the pitch, **FDBK** can be positive or negative, and **SPRD**, **DRIV**,
   **WDTH** and **LCUT** shape the repeats.
 - **GRAN** is a grain shifter. **PTCH** sets the pitch, **GLEN** the grain length, **DTUN** detunes left against right,
@@ -277,7 +278,7 @@ shows UNDO / REDO. Changing the pattern starts a new history.
 ## How it's made
 
 Overtone was developed with [Claude Code](https://claude.com/claude-code) and the
-[digitone-2-modding-skill](https://github.com/complex-ping/digitone-2-modding-skill). Every build passes about 280
+[digitone-2-modding-skill](https://github.com/complex-ping/digitone-2-modding-skill). Every build passes over 430
 checks in two emulators (the Digitone's main OS in [digikit](https://github.com/m-dwyer/digikit) and its DSP in a SHARC
 emulator) before it is tried on a real unit.
 

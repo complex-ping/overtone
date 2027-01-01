@@ -23,14 +23,20 @@ const FILES = [
 const ROOT = "/overtone/patcher";
 
 let py = null, booting = null;
+const packs = {};   // version id -> the promise of its pack file in Python's file system
 
-// once per worker: "boot" (sent when a file is dropped) and "prepare" can both be waiting on it
-function boot(pack) { return booting || (booting = load(pack)); }
-async function load(pack) {
-  py = await loadPyodide({ indexURL: PYODIDE });
+// Python once per worker: "boot" (sent when a file is dropped) and "prepare" can both be waiting on it. The version can have
+// changed in between: its pack is fetched when it isn't there yet.
+async function boot(pack) {
+  await (booting || (booting = load(pack)));
+  await (packs[pack] || (packs[pack] = put([packFile(pack)])));
+}
+function packFile(pack) { return "packs/" + pack + ".json"; }
+// fetches files of patcher/ into Python's file system
+async function put(todo) {
   const base = new URL("../patcher/", self.location.href);
   // four at a time: a small server (python3 -m http.server queues 5 connections) refuses two dozen at once
-  const todo = [...FILES, "packs/" + pack + ".json"], got = [];
+  const got = [];
   await Promise.all([0, 1, 2, 3].map(async () => {
     for (let f; (f = todo.shift()) !== undefined;) {
       const r = await fetch(new URL(f, base), { cache: "no-cache" });
@@ -42,6 +48,10 @@ async function load(pack) {
     py.FS.mkdirTree((ROOT + "/" + f).replace(/\/[^/]*$/, ""));
     py.FS.writeFile(ROOT + "/" + f, bytes);
   }
+}
+async function load(pack) {
+  py = await loadPyodide({ indexURL: PYODIDE });
+  await (packs[pack] = put([...FILES, packFile(pack)]));
   py.runPython(`
 import sys
 sys.path.insert(0, "${ROOT}")
