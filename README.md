@@ -43,7 +43,7 @@ You need a Digitone II, a USB cable and **Elektron Transfer**.
 With Python 3.11 or later, download Overtone from [Releases](../../releases), unzip it and run:
 
 ```bash
-python3 patcher/patch.py --pack Overtone-2.4 ~/Downloads/Digitone_II_OS1.12_dist.zip
+python3 patcher/patch.py --pack Overtone-2.5 ~/Downloads/Digitone_II_OS1.12_dist.zip
 ```
 
 It writes the same file next to the .zip. The unzipped folder or the .syx work as input too.
@@ -128,8 +128,8 @@ the old one out, so chords and quick hits keep their level. It also follows its 
 
 Every track gets its own effect, on top of the shared delay, reverb and chorus.
 
-- **[FX] page 1:** **M.SEL** picks **FLNG**, **PHSR**, **CHOR**, **REVB**, **PDLY** or **GRAN**, and **MOD** sets the
-  dry/wet. Both can be p-locked, so a single trig can switch effects.
+- **[FX] page 1:** **M.SEL** picks **FLNG**, **PHSR**, **CHOR**, **REVB**, **PDLY**, **GRAN** or **OFF**, and
+  **MOD** sets the dry/wet. Both can be p-locked, so a single trig can switch effects.
 - **[FX] page 2:** the effect's knobs. **FL.RT** places it before the filter (in stereo; the track then uses two voices
   per note) or after the pan. PDLY and GRAN always run after the pan and use all eight knobs.
 - **[FX] page 3:** move the stock bit reduction and overdrive before or after the filter.
@@ -186,6 +186,18 @@ a follower's depth, and so on. You'll find them in the DEST lists after SYN and 
 
 MIDI tracks get both arps, the LFOs and both followers too. ARP 1 sends its notes over MIDI in the keyboard scale, and
 any modulation can target pitch bend, aftertouch, mod wheel, breath or the track's CC values.
+
+### MIDI control of the machines
+
+The SYN knobs of PRISM, SOPHIE, MACHINEDRUM, LOOP and THRU can be controlled over MIDI on the track's channel, and send the
+same numbers when you turn them:
+
+| SYN page | Knobs A to H | NRPN |
+|---|---|---|
+| 1 | CC 40 to 47 | 1:73 to 1:80 |
+| 2 | CC 48 to 55 | 1:81 to 1:88 |
+
+Insert effects, envelope followers and arps have no CC numbers of their own.
 
 ## Timing and patterns
 
@@ -278,7 +290,7 @@ shows UNDO / REDO. Changing the pattern starts a new history.
 ## How it's made
 
 Overtone was developed with [Claude Code](https://claude.com/claude-code) and the
-[digitone-2-modding-skill](https://github.com/complex-ping/digitone-2-modding-skill). Every build passes over 430
+[digitone-2-modding-skill](https://github.com/complex-ping/digitone-2-modding-skill). Every build passes about 450
 checks in two emulators (the Digitone's main OS in [digikit](https://github.com/m-dwyer/digikit) and its DSP in a SHARC
 emulator) before it is tried on a real unit.
 
